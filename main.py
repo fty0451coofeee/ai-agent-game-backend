@@ -1,14 +1,9 @@
 """
 少年AI特工队 - FastAPI 后端主文件
-版本: v1.2
-设备: Mac Studio M1 64G
-路径: ~/AI_Agent_Project/backend/main.py
+版本: v1.3
 更新: 2026-05-07
-- 增加 scene_type 场景机制
-- 增加3关特别训练 (16-18)
-- 增加无尽模式接口
-- 增加管理员后台API
-- 增加排行榜API
+- 模块三Gemini V1.1最终数值同步
+- 19关完整配置（0-15主线 + 16-18特别训练）
 """
 
 import sqlite3
@@ -26,8 +21,8 @@ import httpx
 import os
 
 # ==================== 配置区 ====================
-DOUBAO_API_KEY = "1a485450-XXXX-XXXX-XXXX-XXXXXXXXXXXX"  # 请替换为真实Key
-DOUBAO_ENDPOINT_ID = "ep-20260507170404-q52zg"
+DOUBAO_API_KEY = os.environ.get("DOUBAO_API_KEY", "1a485450-XXXX-XXXX-XXXX-XXXXXXXXXXXX")
+DOUBAO_ENDPOINT_ID = os.environ.get("DOUBAO_ENDPOINT_ID", "ep-20260507170404-q52zg")
 DOUBAO_BASE_URL = "https://ark.cn-beijing.volces.com/api/v3"
 DATABASE_PATH = os.path.expanduser("~/AI_Agent_Project/backend/data/game.db")
 
@@ -36,8 +31,8 @@ os.makedirs(os.path.dirname(DATABASE_PATH), exist_ok=True)
 # ==================== FastAPI 实例 ====================
 app = FastAPI(
     title="少年AI特工队后端",
-    description="网页版科技风塔防教育游戏 API v1.2",
-    version="1.2.0"
+    description="网页版科技风塔防教育游戏 API v1.3",
+    version="1.3.0"
 )
 
 app.add_middleware(
@@ -108,7 +103,6 @@ def init_db():
         )
     """)
 
-    # 排行榜表
     c.execute("""
         CREATE TABLE IF NOT EXISTS leaderboard (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -122,7 +116,6 @@ def init_db():
         )
     """)
 
-    # 成就表
     c.execute("""
         CREATE TABLE IF NOT EXISTS achievements (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -201,7 +194,7 @@ async def call_doubao_chat(messages: List[Dict[str, str]], temperature: float = 
         except Exception as e:
             return f"[AI服务暂时不可用: {str(e)}]"
 
-# ==================== 关卡配置数据 ====================
+# ==================== 关卡配置数据 (模块三 Gemini V1.1 最终版) ====================
 LEVEL_CONFIGS = {
     # ===== 主线 0-15关 =====
     0: {
@@ -216,12 +209,15 @@ LEVEL_CONFIGS = {
         ],
         "unlock_components": ["prompt_engineer"],
         "enemy_waves": [
-            {"wave": 1, "enemies": [{"type": "复读鸡", "count": 3, "hp": 80, "speed": "slow"}]}
+            {"wave": 1, "enemies": [{"type": "复读鸡", "count": 3, "hp": 100, "speed": "slow"}], "interval": 0}
         ],
         "map_layout": "5x5_grid",
         "target_score": 300,
-        "lesson": "什么是LLM和Agent",
-        "tips": "把组件拖到路径旁边，它们会自动攻击路过的BUG怪！"
+        "lesson": "AI是什么？初识LLM与Agent",
+        "tips": "把组件拖到路径旁边，它们会自动攻击路过的BUG怪！",
+        "initial_tokens": 150,
+        "token_regen_rate": 50,
+        "token_regen_interval": 10
     },
     1: {
         "level_id": 1,
@@ -234,13 +230,16 @@ LEVEL_CONFIGS = {
         ],
         "unlock_components": ["prompt_engineer", "filter_net"],
         "enemy_waves": [
-            {"wave": 1, "enemies": [{"type": "复读鸡", "count": 5, "hp": 100, "speed": "slow"}]},
-            {"wave": 2, "enemies": [{"type": "复读鸡", "count": 3, "hp": 100}, {"type": "模糊怪", "count": 2, "hp": 150}]}
+            {"wave": 1, "enemies": [{"type": "复读鸡", "count": 5, "hp": 100, "speed": "slow"}], "interval": 0},
+            {"wave": 2, "enemies": [{"type": "复读鸡", "count": 3, "hp": 100}, {"type": "模糊怪", "count": 2, "hp": 150}], "interval": 15}
         ],
         "map_layout": "5x7_grid",
         "target_score": 800,
         "lesson": "Prompt工程：明确意图 + 具体约束",
-        "tips": "模糊怪害怕具体数字，给它明确的数量/价格/时间约束就能造成双倍伤害！"
+        "tips": "模糊怪害怕具体数字，给它明确的数量/价格/时间约束就能造成双倍伤害！",
+        "initial_tokens": 150,
+        "token_regen_rate": 50,
+        "token_regen_interval": 10
     },
     2: {
         "level_id": 2,
@@ -253,13 +252,16 @@ LEVEL_CONFIGS = {
         ],
         "unlock_components": ["filter_net"],
         "enemy_waves": [
-            {"wave": 1, "enemies": [{"type": "模糊怪", "count": 4, "hp": 150}]},
-            {"wave": 2, "enemies": [{"type": "模糊怪", "count": 3, "hp": 150}, {"type": "矛盾体", "count": 2, "hp": 200}]}
+            {"wave": 1, "enemies": [{"type": "模糊怪", "count": 4, "hp": 150}], "interval": 0},
+            {"wave": 2, "enemies": [{"type": "模糊怪", "count": 3, "hp": 150}, {"type": "矛盾体", "count": 2, "hp": 200}], "interval": 15}
         ],
         "map_layout": "5x7_grid",
         "target_score": 900,
         "lesson": "数据清洗：过滤模糊/矛盾输入",
-        "tips": "矛盾体同时带有快和慢标签，需要【过滤网】先剥离矛盾属性！"
+        "tips": "矛盾体同时带有快和慢标签，需要【过滤网】先剥离矛盾属性！",
+        "initial_tokens": 150,
+        "token_regen_rate": 50,
+        "token_regen_interval": 10
     },
     3: {
         "level_id": 3,
@@ -273,19 +275,22 @@ LEVEL_CONFIGS = {
         ],
         "unlock_components": ["token_slicer"],
         "enemy_waves": [
-            {"wave": 1, "enemies": [{"type": "冗长蠕虫", "count": 3, "hp": 300, "speed": "slow"}]},
-            {"wave": 2, "enemies": [{"type": "冗长蠕虫", "count": 2, "hp": 300}, {"type": "复读鸡", "count": 5, "hp": 120}]}
+            {"wave": 1, "enemies": [{"type": "冗长蠕虫", "count": 3, "hp": 300, "speed": "slow"}], "interval": 0},
+            {"wave": 2, "enemies": [{"type": "冗长蠕虫", "count": 2, "hp": 300}, {"type": "复读鸡", "count": 5, "hp": 120}], "interval": 20}
         ],
         "map_layout": "5x7_grid",
         "target_score": 1000,
-        "lesson": "Token限制：长文本分块与摘要 + 资源管理",
+        "lesson": "Token限制：长文本分块与摘要",
         "tips": "冗长蠕虫血很厚，但移动慢，用【Token切割者】可以百分比削血！",
         "scene_mechanic": {
             "type": "energy_save",
             "description": "算力点自动恢复速度降低80%",
             "special_component": "energy_core",
             "special_component_desc": "节能核心：在Token紧缩模式下提供稳定的Token产出"
-        }
+        },
+        "initial_tokens": 100,
+        "token_regen_rate": 10,
+        "token_regen_interval": 10
     },
     4: {
         "level_id": 4,
@@ -298,13 +303,16 @@ LEVEL_CONFIGS = {
         ],
         "unlock_components": ["temp_regulator"],
         "enemy_waves": [
-            {"wave": 1, "enemies": [{"type": "混乱精灵", "count": 4, "hp": 180}]},
-            {"wave": 2, "enemies": [{"type": "混乱精灵", "count": 3, "hp": 180}, {"type": "矛盾体", "count": 3, "hp": 220}]}
+            {"wave": 1, "enemies": [{"type": "混乱精灵", "count": 4, "hp": 180}], "interval": 0},
+            {"wave": 2, "enemies": [{"type": "混乱精灵", "count": 3, "hp": 180}, {"type": "矛盾体", "count": 3, "hp": 220}], "interval": 15}
         ],
         "map_layout": "5x7_grid",
         "target_score": 1100,
         "lesson": "Temperature参数：控制随机性",
-        "tips": "混乱精灵会随机改变移动路径，【温控调节器】可以降低其闪避率！"
+        "tips": "混乱精灵会随机改变移动路径，【温控调节器】可以降低其闪避率！",
+        "initial_tokens": 200,
+        "token_regen_rate": 50,
+        "token_regen_interval": 10
     },
     5: {
         "level_id": 5,
@@ -317,13 +325,16 @@ LEVEL_CONFIGS = {
         ],
         "unlock_components": [],
         "enemy_waves": [
-            {"wave": 1, "enemies": [{"type": "键盘侠史莱姆", "count": 1, "hp": 1500, "is_boss": True}]},
-            {"wave": 2, "enemies": [{"type": "复读鸡", "count": 8, "hp": 120}, {"type": "模糊怪", "count": 4, "hp": 180}]}
+            {"wave": 1, "enemies": [{"type": "复读鸡", "count": 8, "hp": 120}, {"type": "模糊怪", "count": 4, "hp": 180}], "interval": 0},
+            {"wave": 2, "enemies": [{"type": "键盘侠史莱姆", "count": 1, "hp": 2000, "is_boss": True}], "interval": 25}
         ],
         "map_layout": "5x7_grid",
         "target_score": 1500,
         "lesson": "综合防御：多层过滤 + 精准Prompt",
-        "tips": "BOSS战前记得把基础组件都升级到2级！"
+        "tips": "BOSS战前记得把基础组件都升级到2级！",
+        "initial_tokens": 200,
+        "token_regen_rate": 50,
+        "token_regen_interval": 10
     },
     6: {
         "level_id": 6,
@@ -336,13 +347,16 @@ LEVEL_CONFIGS = {
         ],
         "unlock_components": ["fact_checker"],
         "enemy_waves": [
-            {"wave": 1, "enemies": [{"type": "伪装怪", "count": 3, "hp": 250}]},
-            {"wave": 2, "enemies": [{"type": "伪装怪", "count": 2, "hp": 250}, {"type": "谜语人", "count": 2, "hp": 200}]}
+            {"wave": 1, "enemies": [{"type": "伪装怪", "count": 3, "hp": 250}], "interval": 0},
+            {"wave": 2, "enemies": [{"type": "伪装怪", "count": 2, "hp": 250}, {"type": "谜语人", "count": 2, "hp": 200}], "interval": 15}
         ],
         "map_layout": "6x8_grid",
         "target_score": 1200,
         "lesson": "AI幻觉：事实核查与验证",
-        "tips": "伪装怪会模仿我方组件外观，只有【侦测犬】能打出真实伤害！"
+        "tips": "伪装怪会模仿我方组件外观，只有【侦测犬】能打出真实伤害！",
+        "initial_tokens": 200,
+        "token_regen_rate": 50,
+        "token_regen_interval": 10
     },
     7: {
         "level_id": 7,
@@ -356,8 +370,8 @@ LEVEL_CONFIGS = {
         ],
         "unlock_components": ["truth_seer"],
         "enemy_waves": [
-            {"wave": 1, "enemies": [{"type": "幻觉幽灵", "count": 4, "hp": 280}]},
-            {"wave": 2, "enemies": [{"type": "幻觉幽灵", "count": 3, "hp": 280}, {"type": "伪装怪", "count": 3, "hp": 250}]}
+            {"wave": 1, "enemies": [{"type": "幻觉幽灵", "count": 4, "hp": 280}], "interval": 0},
+            {"wave": 2, "enemies": [{"type": "幻觉幽灵", "count": 3, "hp": 280}, {"type": "伪装怪", "count": 3, "hp": 250}], "interval": 20}
         ],
         "map_layout": "6x8_grid",
         "target_score": 1300,
@@ -368,7 +382,10 @@ LEVEL_CONFIGS = {
             "description": "敌人进场前5秒被黑盒遮挡，无法看到敌人类型",
             "special_component": "xai_probe",
             "special_component_desc": "可解释性探针：照亮黑盒区域，提前显示敌人类型"
-        }
+        },
+        "initial_tokens": 200,
+        "token_regen_rate": 50,
+        "token_regen_interval": 10
     },
     8: {
         "level_id": 8,
@@ -382,8 +399,8 @@ LEVEL_CONFIGS = {
         ],
         "unlock_components": ["attention_focus"],
         "enemy_waves": [
-            {"wave": 1, "enemies": [{"type": "信息洪流", "count": 5, "hp": 200, "speed": "fast"}]},
-            {"wave": 2, "enemies": [{"type": "信息洪流", "count": 4, "hp": 200}, {"type": "冗长蠕虫", "count": 2, "hp": 350}]}
+            {"wave": 1, "enemies": [{"type": "信息洪流", "count": 5, "hp": 200, "speed": "fast"}], "interval": 0},
+            {"wave": 2, "enemies": [{"type": "信息洪流", "count": 4, "hp": 200}, {"type": "冗长蠕虫", "count": 2, "hp": 350}], "interval": 20}
         ],
         "map_layout": "6x8_grid",
         "target_score": 1400,
@@ -394,7 +411,10 @@ LEVEL_CONFIGS = {
             "description": "算力点自动恢复速度降低80%",
             "special_component": "energy_core",
             "special_component_desc": "节能核心：在Token紧缩模式下提供稳定的Token产出"
-        }
+        },
+        "initial_tokens": 150,
+        "token_regen_rate": 10,
+        "token_regen_interval": 10
     },
     9: {
         "level_id": 9,
@@ -407,13 +427,16 @@ LEVEL_CONFIGS = {
         ],
         "unlock_components": ["align_calibrator"],
         "enemy_waves": [
-            {"wave": 1, "enemies": [{"type": "错配兽", "count": 4, "hp": 260}]},
-            {"wave": 2, "enemies": [{"type": "错配兽", "count": 3, "hp": 260}, {"type": "幻觉幽灵", "count": 3, "hp": 280}]}
+            {"wave": 1, "enemies": [{"type": "错配兽", "count": 4, "hp": 260}], "interval": 0},
+            {"wave": 2, "enemies": [{"type": "错配兽", "count": 3, "hp": 260}, {"type": "幻觉幽灵", "count": 3, "hp": 280}], "interval": 15}
         ],
         "map_layout": "6x8_grid",
         "target_score": 1500,
         "lesson": "多模态：图文对齐与理解",
-        "tips": "错配兽会切换抗性，需要【对齐校准仪】锁定其真实属性！"
+        "tips": "错配兽会切换抗性，需要【对齐校准仪】锁定其真实属性！",
+        "initial_tokens": 200,
+        "token_regen_rate": 50,
+        "token_regen_interval": 10
     },
     10: {
         "level_id": 10,
@@ -427,8 +450,8 @@ LEVEL_CONFIGS = {
         ],
         "unlock_components": [],
         "enemy_waves": [
-            {"wave": 1, "enemies": [{"type": "谜语人领主", "count": 1, "hp": 2500, "is_boss": True}]},
-            {"wave": 2, "enemies": [{"type": "谜语人", "count": 6, "hp": 220}, {"type": "伪装怪", "count": 4, "hp": 280}]}
+            {"wave": 1, "enemies": [{"type": "谜语人", "count": 6, "hp": 220}, {"type": "伪装怪", "count": 4, "hp": 280}], "interval": 0},
+            {"wave": 2, "enemies": [{"type": "谜语人领主", "count": 1, "hp": 3500, "is_boss": True}], "interval": 30}
         ],
         "map_layout": "6x8_grid",
         "target_score": 2000,
@@ -439,7 +462,10 @@ LEVEL_CONFIGS = {
             "description": "敌人进场前5秒被黑盒遮挡",
             "special_component": "xai_probe",
             "special_component_desc": "可解释性探针：照亮黑盒区域，提前显示敌人类型"
-        }
+        },
+        "initial_tokens": 250,
+        "token_regen_rate": 50,
+        "token_regen_interval": 10
     },
     11: {
         "level_id": 11,
@@ -452,13 +478,16 @@ LEVEL_CONFIGS = {
         ],
         "unlock_components": ["tool_scheduler"],
         "enemy_waves": [
-            {"wave": 1, "enemies": [{"type": "API乱流", "count": 4, "hp": 300}]},
-            {"wave": 2, "enemies": [{"type": "API乱流", "count": 3, "hp": 300}, {"type": "循环依赖", "count": 2, "hp": 400}]}
+            {"wave": 1, "enemies": [{"type": "API乱流", "count": 4, "hp": 300}], "interval": 0},
+            {"wave": 2, "enemies": [{"type": "API乱流", "count": 3, "hp": 300}, {"type": "循环依赖", "count": 2, "hp": 400}], "interval": 20}
         ],
         "map_layout": "7x9_grid",
         "target_score": 1600,
         "lesson": "Tool Use：工具调用与编排",
-        "tips": "API乱流会分裂成多个小目标，【工具调度器】可以连锁攻击！"
+        "tips": "API乱流会分裂成多个小目标，【工具调度器】可以连锁攻击！",
+        "initial_tokens": 250,
+        "token_regen_rate": 50,
+        "token_regen_interval": 10
     },
     12: {
         "level_id": 12,
@@ -471,13 +500,16 @@ LEVEL_CONFIGS = {
         ],
         "unlock_components": ["collab_protocol"],
         "enemy_waves": [
-            {"wave": 1, "enemies": [{"type": "分裂体", "count": 3, "hp": 350}]},
-            {"wave": 2, "enemies": [{"type": "分裂体", "count": 2, "hp": 350}, {"type": "API乱流", "count": 3, "hp": 300}]}
+            {"wave": 1, "enemies": [{"type": "分裂体", "count": 3, "hp": 350}], "interval": 0},
+            {"wave": 2, "enemies": [{"type": "分裂体", "count": 2, "hp": 350}, {"type": "API乱流", "count": 3, "hp": 300}], "interval": 20}
         ],
         "map_layout": "7x9_grid",
         "target_score": 1700,
         "lesson": "Multi-Agent：协作与通信",
-        "tips": "分裂体被击败后会分成两个小的，用多Agent协同攻击才能彻底消灭！"
+        "tips": "分裂体被击败后会分成两个小的，用多Agent协同攻击才能彻底消灭！",
+        "initial_tokens": 250,
+        "token_regen_rate": 50,
+        "token_regen_interval": 10
     },
     13: {
         "level_id": 13,
@@ -490,13 +522,16 @@ LEVEL_CONFIGS = {
         ],
         "unlock_components": ["security_firewall"],
         "enemy_waves": [
-            {"wave": 1, "enemies": [{"type": "注入蠕虫", "count": 4, "hp": 320}]},
-            {"wave": 2, "enemies": [{"type": "注入蠕虫", "count": 3, "hp": 320}, {"type": "分裂体", "count": 3, "hp": 350}]}
+            {"wave": 1, "enemies": [{"type": "注入蠕虫", "count": 4, "hp": 320}], "interval": 0},
+            {"wave": 2, "enemies": [{"type": "注入蠕虫", "count": 3, "hp": 320}, {"type": "分裂体", "count": 3, "hp": 350}], "interval": 20}
         ],
         "map_layout": "7x9_grid",
         "target_score": 1800,
         "lesson": "安全：提示词注入与防御",
-        "tips": "注入蠕虫会试图控制我方组件，【安全防火墙】可以免疫控制效果！"
+        "tips": "注入蠕虫会试图控制我方组件，【安全防火墙】可以免疫控制效果！",
+        "initial_tokens": 300,
+        "token_regen_rate": 50,
+        "token_regen_interval": 10
     },
     14: {
         "level_id": 14,
@@ -509,9 +544,9 @@ LEVEL_CONFIGS = {
         ],
         "unlock_components": [],
         "enemy_waves": [
-            {"wave": 1, "enemies": [{"type": "缝合怪A", "count": 2, "hp": 500}]},
-            {"wave": 2, "enemies": [{"type": "缝合怪B", "count": 2, "hp": 500}, {"type": "注入蠕虫", "count": 3, "hp": 320}]},
-            {"wave": 3, "enemies": [{"type": "缝合怪A", "count": 1, "hp": 500}, {"type": "缝合怪B", "count": 1, "hp": 500}, {"type": "循环依赖", "count": 2, "hp": 400}]}
+            {"wave": 1, "enemies": [{"type": "缝合怪A", "count": 1, "hp": 500, "layer": "upper"}, {"type": "缝合怪B", "count": 1, "hp": 500, "layer": "lower"}], "interval": 0},
+            {"wave": 2, "enemies": [{"type": "缝合怪A", "count": 1, "hp": 500, "layer": "upper"}, {"type": "缝合怪B", "count": 1, "hp": 500, "layer": "lower"}, {"type": "注入蠕虫", "count": 3, "hp": 320, "layer": "upper"}], "interval": 25},
+            {"wave": 3, "enemies": [{"type": "缝合怪A", "count": 1, "hp": 500, "layer": "upper"}, {"type": "缝合怪B", "count": 1, "hp": 500, "layer": "lower"}, {"type": "循环依赖", "count": 2, "hp": 400, "layer": "lower"}], "interval": 25}
         ],
         "map_layout": "7x9_grid",
         "target_score": 2200,
@@ -522,7 +557,10 @@ LEVEL_CONFIGS = {
             "description": "战场分上下两层，普通组件只能攻击本层",
             "special_component": "cross_layer",
             "special_component_desc": "跨层中继器：使本行组件能攻击另一层敌人"
-        }
+        },
+        "initial_tokens": 300,
+        "token_regen_rate": 50,
+        "token_regen_interval": 10
     },
     15: {
         "level_id": 15,
@@ -536,9 +574,9 @@ LEVEL_CONFIGS = {
         ],
         "unlock_components": ["oracle_agent"],
         "enemy_waves": [
-            {"wave": 1, "enemies": [{"type": "终焉服务器_阶段1", "count": 1, "hp": 3000, "is_boss": True}]},
-            {"wave": 2, "enemies": [{"type": "终焉服务器_阶段2", "count": 1, "hp": 4000, "is_boss": True}]},
-            {"wave": 3, "enemies": [{"type": "终焉服务器_阶段3", "count": 1, "hp": 5000, "is_boss": True}]}
+            {"wave": 1, "enemies": [{"type": "终焉服务器_阶段1", "count": 1, "hp": 3000, "is_boss": True, "layer": "upper"}], "interval": 0},
+            {"wave": 2, "enemies": [{"type": "终焉服务器_阶段2", "count": 1, "hp": 4000, "is_boss": True, "layer": "lower"}], "interval": 30},
+            {"wave": 3, "enemies": [{"type": "终焉服务器_阶段3", "count": 1, "hp": 5000, "is_boss": True, "layer": "upper"}, {"type": "信息洪流", "count": 10, "hp": 200, "speed": "fast", "layer": "lower"}, {"type": "注入蠕虫", "count": 3, "hp": 350, "layer": "lower"}], "interval": 30}
         ],
         "map_layout": "7x9_grid",
         "target_score": 3000,
@@ -549,7 +587,10 @@ LEVEL_CONFIGS = {
             "description": "战场分上下两层，BOSS在两层间切换",
             "special_component": "cross_layer",
             "special_component_desc": "跨层中继器：使本行组件能攻击另一层敌人"
-        }
+        },
+        "initial_tokens": 500,
+        "token_regen_rate": 50,
+        "token_regen_interval": 10
     },
     # ===== 特别训练 16-18关 =====
     16: {
@@ -563,9 +604,9 @@ LEVEL_CONFIGS = {
         ],
         "unlock_components": ["energy_core"],
         "enemy_waves": [
-            {"wave": 1, "enemies": [{"type": "冗长蠕虫", "count": 3, "hp": 400, "speed": "slow"}]},
-            {"wave": 2, "enemies": [{"type": "冗长蠕虫", "count": 2, "hp": 400}, {"type": "复读鸡", "count": 6, "hp": 150}]},
-            {"wave": 3, "enemies": [{"type": "冗长蠕虫", "count": 2, "hp": 400}, {"type": "模糊怪", "count": 4, "hp": 200}]}
+            {"wave": 1, "enemies": [{"type": "冗长蠕虫", "count": 3, "hp": 300, "speed": "slow"}], "interval": 0},
+            {"wave": 2, "enemies": [{"type": "冗长蠕虫", "count": 2, "hp": 300}, {"type": "复读鸡", "count": 6, "hp": 150}], "interval": 20},
+            {"wave": 3, "enemies": [{"type": "冗长蠕虫", "count": 2, "hp": 300}, {"type": "模糊怪", "count": 4, "hp": 200}], "interval": 20}
         ],
         "map_layout": "5x7_grid",
         "target_score": 1500,
@@ -576,7 +617,10 @@ LEVEL_CONFIGS = {
             "description": "算力点自动恢复速度降低80%",
             "special_component": "energy_core",
             "special_component_desc": "节能核心：每5秒产出25点算力"
-        }
+        },
+        "initial_tokens": 100,
+        "token_regen_rate": 10,
+        "token_regen_interval": 10
     },
     17: {
         "level_id": 17,
@@ -589,9 +633,9 @@ LEVEL_CONFIGS = {
         ],
         "unlock_components": ["xai_probe"],
         "enemy_waves": [
-            {"wave": 1, "enemies": [{"type": "伪装怪", "count": 3, "hp": 300}]},
-            {"wave": 2, "enemies": [{"type": "伪装怪", "count": 2, "hp": 300}, {"type": "谜语人", "count": 3, "hp": 250}]},
-            {"wave": 3, "enemies": [{"type": "幻觉幽灵", "count": 4, "hp": 320}, {"type": "错配兽", "count": 3, "hp": 280}]}
+            {"wave": 1, "enemies": [{"type": "伪装怪", "count": 3, "hp": 300}], "interval": 0},
+            {"wave": 2, "enemies": [{"type": "伪装怪", "count": 2, "hp": 300}, {"type": "谜语人", "count": 3, "hp": 250}], "interval": 20},
+            {"wave": 3, "enemies": [{"type": "幻觉幽灵", "count": 4, "hp": 320}, {"type": "错配兽", "count": 3, "hp": 280}], "interval": 20}
         ],
         "map_layout": "6x8_grid",
         "target_score": 1600,
@@ -602,7 +646,10 @@ LEVEL_CONFIGS = {
             "description": "敌人进场前5秒被黑盒遮挡，无法看到类型",
             "special_component": "xai_probe",
             "special_component_desc": "可解释性探针：照亮前方2格，提前5秒显示敌人类型"
-        }
+        },
+        "initial_tokens": 200,
+        "token_regen_rate": 50,
+        "token_regen_interval": 10
     },
     18: {
         "level_id": 18,
@@ -615,9 +662,9 @@ LEVEL_CONFIGS = {
         ],
         "unlock_components": ["cross_layer"],
         "enemy_waves": [
-            {"wave": 1, "enemies": [{"type": "信息洪流", "count": 5, "hp": 250, "speed": "fast", "layer": "upper"}]},
-            {"wave": 2, "enemies": [{"type": "分裂体", "count": 3, "hp": 400, "layer": "lower"}]},
-            {"wave": 3, "enemies": [{"type": "注入蠕虫", "count": 3, "hp": 350, "layer": "upper"}, {"type": "API乱流", "count": 2, "hp": 350, "layer": "lower"}]}
+            {"wave": 1, "enemies": [{"type": "信息洪流", "count": 5, "hp": 250, "speed": "fast", "layer": "upper"}], "interval": 0},
+            {"wave": 2, "enemies": [{"type": "分裂体", "count": 3, "hp": 400, "layer": "lower"}], "interval": 20},
+            {"wave": 3, "enemies": [{"type": "注入蠕虫", "count": 3, "hp": 350, "layer": "upper"}, {"type": "API乱流", "count": 2, "hp": 350, "layer": "lower"}], "interval": 25}
         ],
         "map_layout": "7x9_grid",
         "target_score": 1800,
@@ -628,11 +675,14 @@ LEVEL_CONFIGS = {
             "description": "战场分上下两层，普通组件只能攻击本层",
             "special_component": "cross_layer",
             "special_component_desc": "跨层中继器：使本行组件能攻击另一层敌人"
-        }
+        },
+        "initial_tokens": 250,
+        "token_regen_rate": 50,
+        "token_regen_interval": 10
     }
 }
 
-# 组件升级效果配置（前端需要）
+# 组件升级效果配置
 COMPONENT_UPGRADES = {
     "prompt_engineer": {"damage_bonus": 1.5, "attack_speed_bonus": 0.8},
     "filter_net": {"hp_bonus": 2.0, "regen_bonus": 1.5},
@@ -651,8 +701,7 @@ COMPONENT_UPGRADES = {
     "cross_layer": {"affect_range_bonus": 1}
 }
 
-# 克制关系矩阵（纯数字，前端可直接用于伤害计算）
-# 格式: {component_id: {enemy_id: multiplier}}
+# 克制关系矩阵
 DAMAGE_MATRIX = {
     "prompt_engineer": {
         "复读鸡": 1.5, "模糊怪": 2.0, "矛盾体": 1.0, "冗长蠕虫": 0.5,
@@ -784,11 +833,12 @@ ENDLESS_ENEMIES = [
     "缝合怪A", "缝合怪B"
 ]
 
+
 # ==================== 现有API（保留） ====================
 
 @app.get("/")
 async def root():
-    return {"msg": "少年AI特工队后端已启动！", "version": "1.2.0", "status": "running"}
+    return {"msg": "少年AI特工队后端已启动！", "version": "1.3.0", "status": "running"}
 
 @app.post("/register")
 async def register(req: RegisterRequest, db: sqlite3.Connection = Depends(get_db)):
@@ -850,7 +900,6 @@ async def save_progress(req: SaveProgressRequest, db: sqlite3.Connection = Depen
 
     db.commit()
 
-    # 更新排行榜
     total_score = db.execute(
         "SELECT SUM(score) FROM progress WHERE user_id = ?", (req.user_id,)
     ).fetchone()[0] or 0
@@ -1063,18 +1112,14 @@ async def list_agent_submissions(user_id: str = Query(...), db: sqlite3.Connecti
 
 @app.post("/endless_mode")
 async def endless_mode(req: EndlessModeRequest, db: sqlite3.Connection = Depends(get_db)):
-    """无尽模式：根据当前波次生成随机敌人配置"""
     wave = req.current_wave
 
-    # 难度曲线：波次越高，敌人越强
     hp_multiplier = 1.0 + (wave - 1) * 0.15
     count_multiplier = 1.0 + (wave - 1) * 0.1
     speed_bonus = min(wave * 0.05, 0.5)
 
-    # 可用敌人类型随波次解锁
     available_enemies = ENDLESS_ENEMIES[:min(len(ENDLESS_ENEMIES), 3 + wave // 3)]
 
-    # 每波1-3种敌人
     num_types = min(3, 1 + wave // 5)
     selected = random.sample(available_enemies, min(num_types, len(available_enemies)))
 
@@ -1089,7 +1134,6 @@ async def endless_mode(req: EndlessModeRequest, db: sqlite3.Connection = Depends
             "speed": "normal" if wave < 10 else ("fast" if random.random() > 0.5 else "normal")
         })
 
-    # 每10波一个精英波
     is_elite = wave % 10 == 0
     if is_elite:
         enemies.append({
@@ -1099,7 +1143,6 @@ async def endless_mode(req: EndlessModeRequest, db: sqlite3.Connection = Depends
             "is_elite": True
         })
 
-    # 每20波一个BOSS波
     is_boss = wave % 20 == 0 and wave > 0
     if is_boss:
         enemies.append({
@@ -1109,7 +1152,6 @@ async def endless_mode(req: EndlessModeRequest, db: sqlite3.Connection = Depends
             "is_boss": True
         })
 
-    # 保存最佳波次
     best = db.execute(
         "SELECT endless_best_wave FROM leaderboard WHERE user_id = ?", (req.user_id,)
     ).fetchone()
@@ -1169,8 +1211,6 @@ async def get_leaderboard(limit: int = Query(50, ge=1, le=100), db: sqlite3.Conn
 
 @app.get("/my_rank")
 async def my_rank(user_id: str = Query(...), db: sqlite3.Connection = Depends(get_db)):
-    """查询玩家自己的排名"""
-    # 先获取玩家数据
     me = db.execute("""
         SELECT l.total_stars, l.total_score FROM leaderboard l WHERE l.user_id = ?
     """, (user_id,)).fetchone()
@@ -1178,7 +1218,6 @@ async def my_rank(user_id: str = Query(...), db: sqlite3.Connection = Depends(ge
     if not me:
         return {"status": "not_found", "message": "暂无排名数据，请先完成关卡"}
 
-    # 计算排名
     rank = db.execute("""
         SELECT COUNT(*) + 1 FROM leaderboard
         WHERE total_stars > ? OR (total_stars = ? AND total_score > ?)
@@ -1196,7 +1235,6 @@ async def my_rank(user_id: str = Query(...), db: sqlite3.Connection = Depends(ge
 
 @app.get("/admin/users")
 async def admin_users(limit: int = Query(100, ge=1, le=500), db: sqlite3.Connection = Depends(get_db)):
-    """查询所有用户列表（运营用）"""
     rows = db.execute("""
         SELECT u.user_id, u.username, u.nickname, u.camp_type, u.created_at,
                COUNT(p.level_id) as played_levels,
@@ -1217,7 +1255,6 @@ async def admin_users(limit: int = Query(100, ge=1, le=500), db: sqlite3.Connect
 
 @app.get("/admin/level_stats")
 async def admin_level_stats(db: sqlite3.Connection = Depends(get_db)):
-    """查询每关通过率、平均分数、平均星星（运营用）"""
     rows = db.execute("""
         SELECT level_id,
                COUNT(*) as total_attempts,
@@ -1249,7 +1286,6 @@ async def admin_level_stats(db: sqlite3.Connection = Depends(get_db)):
 
 @app.get("/admin/export")
 async def admin_export(format: str = Query("json", enum=["json", "csv"]), db: sqlite3.Connection = Depends(get_db)):
-    """导出全部用户进度数据"""
     rows = db.execute("""
         SELECT u.user_id, u.username, u.nickname, u.camp_type,
                p.level_id, p.score, p.stars, p.completed, p.played_at
